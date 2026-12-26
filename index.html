@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estimate Generator</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar no-print">
+    <strong>Estimate Generator</strong>
+    <nav>
+      <button type="button" data-view="estimate" aria-pressed="true">Estimate</button>
+      <button type="button" data-view="items" aria-pressed="false">Items</button>
+      <button type="button" data-view="shop" aria-pressed="false">Shop details</button>
+    </nav>
+  </header>
+
+  <main>
+    <div id="message" class="message no-print" role="status" hidden>
+      <span id="message-text"></span>
+      <button type="button" class="message-close" aria-label="Dismiss message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+
+    <section id="view-estimate">
+      <form id="generate-form" class="hero no-print">
+        <label class="amount">Estimate amount
+          <span class="glass-field"><span aria-hidden="true">₹</span><input id="target" type="number" inputmode="decimal" min="1" step="any" placeholder="1000000" required></span>
+          <small id="target-hint">&nbsp;</small>
+        </label>
+        <label>Customer name
+          <span class="glass-field"><input id="customer" type="text" autocomplete="off" placeholder="Name on the quotation"></span>
+        </label>
+        <button id="generate" type="button" class="swipe">
+          <span class="swipe-label">Swipe to generate</span>
+          <span class="swipe-thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg></span>
+        </button>
+      </form>
+
+      <details id="choose" class="panel no-print">
+        <summary>Choose items <span id="choose-count"></span></summary>
+        <div class="toolbar">
+          <input id="choose-search" type="search" placeholder="Search items" aria-label="Search items to include">
+          <button id="include-all" type="button">Include all</button>
+          <button id="exclude-all" type="button">Exclude all</button>
+        </div>
+        <p class="note">Unticked items are left out when you generate. Your choice is remembered.</p>
+        <div id="choices" class="choices"></div>
+      </details>
+
+      <article id="quotation" class="panel" hidden>
+        <table>
+          <!-- Browsers repeat thead on every printed page, so the letterhead lives here. -->
+          <thead>
+            <tr><td colspan="3" class="letterhead">
+              <div class="banner">
+                <h1 id="out-shop"></h1>
+                <p id="out-address"></p>
+                <p id="out-gstin"></p>
+                <h2>Quotation<span id="out-customer"></span></h2>
+              </div>
+            </td></tr>
+            <tr><th>Item</th><th class="num">Quantity</th><th class="num">Price (₹)</th></tr>
+          </thead>
+          <!-- Repeats on every printed page as the bottom margin. -->
+          <tfoot><tr><td colspan="3"></td></tr></tfoot>
+          <tbody id="lines"></tbody>
+          <tbody>
+            <tr class="signoff"><td colspan="3">
+              <div class="closing">
+                <div class="grand-total">
+                  <p>In words: <span id="total-words"></span></p>
+                  <span>Total</span><span id="total"></span>
+                </div>
+                <div class="signoff-row">
+                  <div class="stamp">Stamp</div>
+                  <div class="signature">
+                    <p class="signature-line"><strong id="out-proprietor"></strong><br>Proprietor</p>
+                  </div>
+                </div>
+              </div>
+            </td></tr>
+          </tbody>
+        </table>
+        <div class="dock no-print">
+          <div class="dock-text">
+            <p id="overshoot" class="overshoot"></p>
+            <div id="suggestion" class="suggestion" hidden>
+              <p id="suggestion-text" aria-live="polite"></p>
+              <button id="suggestion-accept" type="button" class="accept">Accept</button>
+              <button id="suggestion-next" type="button">Another option</button>
+            </div>
+          </div>
+          <button id="print" type="button" class="swipe">
+            <span class="swipe-label">Swipe to print</span>
+            <span class="swipe-thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg></span>
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <section id="view-items" class="no-print" hidden>
+      <datalist id="units"><option value="Kg"><option value="PCs"><option value="pts"></datalist>
+      <datalist id="types"><option value="p"><option value="case"><option value="b"></datalist>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="section-title">Your items</h2>
+          <button id="add-item" type="button" class="primary" aria-haspopup="dialog">Add item</button>
+        </div>
+        <div class="toolbar">
+          <input id="search" type="search" placeholder="Search items" aria-label="Search items">
+          <span id="item-count"></span>
+          <button id="update-data" type="button" class="primary" hidden>Update Data</button>
+          <button id="export" type="button">Export backup</button>
+          <button id="import" type="button">Import backup</button>
+          <button id="reset" type="button">Reset to defaults</button>
+          <input id="import-file" type="file" accept=".json,application/json" hidden>
+        </div>
+        <p class="note"><span class="inline-only">Edit any cell;</span><span class="popup-only">Tap an item to edit it;</span> changes save in this browser and are used instead of Data.js. Max packs: blank means no limit, 0 leaves the item out.</p>
+        <p id="duplicates" class="note warn" hidden></p>
+        <!-- Phones and tablets get this list and edit in a popup; larger screens get the table. -->
+        <ul id="item-list" class="item-list popup-only"></ul>
+        <div class="scroll inline-only">
+          <table id="items-table">
+            <thead><tr><th>Item</th><th>Price per pack (₹)</th><th>Pack size</th><th>Unit</th><th>Pack type</th><th>Max packs</th><th></th></tr></thead>
+            <tbody id="items"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-shop" class="no-print" hidden>
+      <form id="shop-form" class="panel fields stacked">
+        <h2 class="section-title">Shop details</h2>
+        <label>Shop name <input name="name" required></label>
+        <label>Address <input name="address"></label>
+        <label>GSTIN <input name="gstin"></label>
+        <label>Proprietor name <input name="proprietor"></label>
+        <button type="submit" class="primary">Save shop details</button>
+      </form>
+    </section>
+
+    <dialog id="edit-dialog" class="sheet no-print" aria-labelledby="edit-title">
+      <form id="edit-form">
+        <header>
+          <h2 id="edit-title" class="section-title">Edit item</h2>
+          <button id="edit-close" type="button" class="message-close" aria-label="Close without saving"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </header>
+        <div id="edit-error" class="message error" role="alert" hidden>
+          <span id="edit-error-text"></span>
+          <button type="button" class="message-close" aria-label="Dismiss message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="fields">
+          <label class="wide">Item name <input name="name" autocomplete="off" required></label>
+          <label>Price per pack (₹) <input name="price" type="number" inputmode="decimal" min="0.01" step="any" required></label>
+          <label>Max packs <input name="max" type="number" inputmode="numeric" min="0" step="1" placeholder="No limit"></label>
+          <label>Pack size <input name="factorof" type="number" inputmode="decimal" min="0.001" step="any" required></label>
+          <label>Unit <input name="baseunit" list="units" placeholder="e.g. Kg"></label>
+          <label class="wide">Pack type <input name="Type" list="types" placeholder="e.g. case"></label>
+        </div>
+        <footer>
+          <button id="edit-delete" type="button" class="danger">Delete</button>
+          <button id="edit-original" type="button" title="Drop your changes and use this item from Data.js">Use original</button>
+          <button id="edit-save" type="submit" class="primary">Save</button>
+        </footer>
+      </form>
+    </dialog>
+  </main>
+
+  <script src="Data.js"></script>
+  <script src="estimate.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
